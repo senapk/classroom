@@ -1,0 +1,6 @@
+*.csv
+.venv
+.pytest_cache
+uv.lock
+__pycache__
+*.egg-info
