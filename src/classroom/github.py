@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from dataclasses import dataclass
 from typing import Any
@@ -20,6 +21,20 @@ class Repository:
 class GitHub:
     def __init__(self, *, dry_run: bool = False) -> None:
         self.dry_run = dry_run
+
+    def check_cli(self) -> None:
+        if shutil.which("gh") is None:
+            raise GitHubError("GitHub CLI não encontrado. Instale o comando 'gh'.")
+
+        result = subprocess.run(
+            ["gh", "auth", "status"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            message = result.stderr.strip() or result.stdout.strip()
+            raise GitHubError(f"GitHub CLI não está autenticado: {message}")
 
     def _run(self, *args: str) -> str:
         command = ["gh", *args]
@@ -42,7 +57,10 @@ class GitHub:
             check=False,
         )
         if result.returncode != 0:
-            return None
+            message = result.stderr.strip() or result.stdout.strip()
+            if "Could not resolve to a Repository" in message or "Not Found" in message:
+                return None
+            raise GitHubError(f"gh repo view {full_name}: {message}")
         data: dict[str, Any] = json.loads(result.stdout)
         owner, name = str(data["nameWithOwner"]).split("/", 1)
         return Repository(owner=owner, name=name, url=str(data["url"]))

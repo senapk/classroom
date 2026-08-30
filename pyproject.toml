@@ -3,13 +3,37 @@ requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "classroom"
+name = "github-classroom-lite"
 version = "0.1.0"
 description = "Create idempotent GitHub assignment repositories from a template."
+readme = "README.md"
 requires-python = ">=3.12"
+license = "MIT"
+authors = [
+    { name = "Senapk" },
+]
+keywords = ["github", "classroom", "cli", "education"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Education",
+    "Topic :: Software Development :: Version Control :: Git",
+]
 
 [project.scripts]
 classroom = "classroom.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+]
+
+[project.urls]
+Homepage = "https://github.com/senapk/github-classroom-lite"
+Issues = "https://github.com/senapk/github-classroom-lite/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

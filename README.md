@@ -1,6 +1,8 @@
 # GitHub Classroom Lite
 
-CLI para criar repositórios privados de atividades universitárias a partir de um repositório template, usando a CLI oficial `gh`.
+CLI simples para criar repositórios privados de atividades a partir de um repositório template do GitHub.
+
+A ferramenta usa a CLI oficial `gh`, valida a lista de alunos antes de criar repositórios e pode ser executada novamente com o mesmo CSV sem sobrescrever repositórios existentes.
 
 ## Requisitos
 
@@ -9,31 +11,36 @@ CLI para criar repositórios privados de atividades universitárias a partir de 
 - Permissão para criar repositórios na organização
 - Permissão para adicionar outside collaborators
 
-## Instalação local com pip ou uv
+Para autenticar o `gh`:
 
 ```bash
-# opção de instalação usando pip
+gh auth login
+gh auth status
+```
+
+## Instalação
+
+```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
 ```
 
+Com `uv`:
+
 ```bash
-# opção de instalação usando uv
 uv venv
 source .venv/bin/activate
 uv pip install -e .
-uv sync
 ```
 
 ```bash
-# para testar a instalação
 classroom --help
 ```
 
 ## CSV
 
-O arquivo deve possuir exatamente estas colunas obrigatórias (ou pelo menos estas duas):
+O arquivo deve possuir as colunas `nome` e `github_id`:
 
 ```csv
 nome,github_id
@@ -42,7 +49,15 @@ Maria Souza,mariasilva
 Pedro Lima,pedrolima
 ```
 
-O nome do aluno **não é usado no nome do repositório**. Se algum github_id não existir no github, nenhuma operação será realizada.
+O nome do aluno **não é usado no nome do repositório**.
+
+Por padrão, a execução é interrompida se houver linha inválida, `github_id` duplicado ou usuário inexistente no GitHub. Isso evita criar repositórios para apenas parte da turma sem perceber.
+
+Se quiser ignorar linhas incompletas do CSV:
+
+```bash
+classroom ... --skip-invalid
+```
 
 ## Nome dos repositórios
 
@@ -65,7 +80,8 @@ classroom \
   --organization UFCQ-POO \
   --activity atividade-01 \
   --template UFCQ-POO/atividade-01-template \
-  --students alunos.csv
+  --students alunos.csv \
+  --dry-run
 ```
 
 O template também pode ser informado como URL:
@@ -74,7 +90,7 @@ O template também pode ser informado como URL:
 --template https://github.com/UFCQ-POO/atividade-01-template
 ```
 
-### Dry run
+Depois de conferir o plano, execute de verdade:
 
 ```bash
 classroom \
@@ -82,16 +98,14 @@ classroom \
   --activity atividade-01 \
   --template UFCQ-POO/atividade-01-template \
   --students alunos.csv \
-  --dry-run
+  --yes
 ```
 
-Nenhuma alteração é feita no GitHub.
+Sem `--yes`, a ferramenta pede confirmação antes de criar repositórios.
 
-### Execução sem confirmação
+## Dry run
 
-```bash
-classroom ... --yes
-```
+Use `--dry-run` para verificar organização, template, usuários e nomes de repositórios sem criar nada no GitHub.
 
 ## Idempotência
 
@@ -113,6 +127,37 @@ Os repositórios são criados como `private`. Cada aluno é adicionado como outs
 
 O GitHub pode exigir que o aluno aceite o convite de colaboração antes de conseguir acessar o repositório.
 
-## Bugs conhecidos
+## Desenvolvimento
 
-Em alguns momentos, não sei se por conta de bloqueios do github a realização de muitas operações em lote ou problemas de rede, pode dar aviso de "repositório template não encontrado" ou "erro na criação e compartilhamento".
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+## Troubleshooting
+
+### GitHub CLI não encontrado
+
+Instale a CLI oficial:
+
+```bash
+gh --version
+```
+
+### GitHub CLI não autenticado
+
+Execute:
+
+```bash
+gh auth login
+gh auth status
+```
+
+### Organização, template ou usuário não encontrado
+
+Confira se:
+
+- o nome da organização está correto;
+- sua conta tem acesso à organização;
+- o repositório template existe e está acessível;
+- todos os `github_id` do CSV existem no GitHub.

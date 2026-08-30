@@ -20,6 +20,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--template", required=True, help="Template: org/repo ou URL do GitHub")
     parser.add_argument("--students", required=True, type=Path, help="CSV com nome,github_id")
     parser.add_argument("--dry-run", action="store_true", help="Não altera o GitHub")
+    parser.add_argument(
+        "--skip-invalid",
+        action="store_true",
+        help="Ignora linhas inválidas do CSV em vez de interromper a execução",
+    )
     parser.add_argument("--yes", action="store_true", help="Não pede confirmação")
     return parser
 
@@ -45,7 +50,7 @@ def main() -> int:
         validate_name(args.organization, "organization")
         validate_name(args.activity, "activity")
         template = normalize_template(args.template)
-        students = read_students(args.students)
+        students = read_students(args.students, skip_invalid=args.skip_invalid)
     except (OSError, ValueError) as error:
         print(f"Erro: {error}", file=sys.stderr)
         return 2
@@ -53,6 +58,7 @@ def main() -> int:
     github = GitHub(dry_run=args.dry_run)
 
     try:
+        github.check_cli()
         if not github.organization_exists(args.organization):
             raise GitHubError(f"Organização não encontrada ou sem acesso: {args.organization}")
         if not github.template_exists(template):
